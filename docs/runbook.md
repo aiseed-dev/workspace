@@ -5,6 +5,16 @@
 （打って絞って Enter でコピー。写しは作らない、正はこのファイル）。
 **道具や手順が増えたら、説明を増やす前にこの表へ行を足すこと。**
 
+## 何をどこに置くか
+
+| 中身 | 公開してよい | 内部の情報 |
+|---|---|---|
+| テキスト（文章・手順・設定・コード・.ics・CSV） | GitHub | Forgejo（`git.aiseed.dev`） |
+| テキスト以外（docx・PDF・写真・大きなファイル） | web（サイトの一部なら Cloudflare Pages、それ以外は `files.aiseed.dev` の公開フォルダ） | SFTP の共有フォルダ |
+
+できるだけテキスト（Markdown）で書く。外に出すときだけ AI に docx や PDF に変換させ、正本はテキストのまま git に置く。
+個人情報と機密は GitHub に置かない（git の履歴からは消しにくく、GitHub は Microsoft のサービス）。
+
 ## 日常の作業
 
 | やりたいこと | どこで | コマンド | 詳細 |
@@ -12,6 +22,7 @@
 | サイトを更新する（aiseed.dev / timej.net） | 手元の PC | サイトのリポジトリで `python3 deploy.py` | [cloudflare-pages-migration.md](cloudflare-pages-migration.md) |
 | 共有フォルダを使う | 手元の PC | `sftp://名前@files.aiseed.dev`（WinSCP / Cyberduck / ファイルマネージャー） | [debian-server-setup.md](debian-server-setup.md) 6 章 |
 | 文書を編集する | 手元の PC | Euro-Office で開いて保存し、共有フォルダに戻す | — |
+| 内部のテキストを共有する | 手元の PC | `git clone https://git.aiseed.dev/組織/リポジトリ.git`（パスワード欄にアクセストークン） | [debian-server-setup.md](debian-server-setup.md) 12 章 |
 | 外の人にファイルを渡す | サーバー | 公開フォルダに推測できない名前のフォルダを作って置き、`https://files.aiseed.dev/<名前>/ファイル` を渡す | 同 8 章 |
 
 ## サーバーの運用（web と SFTP の台）
@@ -31,6 +42,7 @@
 | 総当たりの状況を見る | サーバー | `fail2ban-client status sshd` | 同 9 章 |
 | ACL マスクの働き手を見る | サーバー | `systemctl list-timers fix-acl-mask.timer` | 同 7 章 |
 | バックアップ（自動・毎日 3:00） | サーバー | 手動は `/usr/local/sbin/backup-sftp /srv/sftp /srv/backups` | 同 10 章 |
+| Forgejo を丸ごと保存する | サーバー | `forgejo dump`（DB とリポジトリを一つのファイルに） | 同 12 章 |
 | バックアップから戻す（ACL ごと） | サーバー | `tar --acls --xattrs -xzf files-日付.tar.gz -C /srv` ※`--acls` を忘れるとグループの権限が全部消える | [scripts/backup.sh](../scripts/backup.sh) |
 
 ## 開発と道具
@@ -67,6 +79,7 @@
 | Cloudflare トークン | `~/.config/cloudflare/pages.env`（chmod 600） |
 | Pages プロジェクト名 | `aiseed-dev` / `timej-net` |
 | 共有サーバーの名前 | `files.aiseed.dev`（SFTP も web も同じ名前） |
+| 内部の git | `https://git.aiseed.dev`（Forgejo、HTTPS のみ） |
 | 共有ファイルの正 | `/srv/sftp`（権限は POSIX ACL） |
 | 利用者とグループの正 | `/etc/passwd`・`/etc/group`（SFTP 利用者は `sftpusers`） |
 | sshd の設定 | `/etc/ssh/sshd_config.d/50-sftp.conf` |

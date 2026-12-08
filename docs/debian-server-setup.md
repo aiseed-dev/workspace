@@ -285,6 +285,51 @@ SFTP 利用者はシェルを持たないので、アカウントを乗っ取ら
 この台では受信しない。受信は さくらのメールボックス に任せている（25 番の公開と MTA の運用は
 攻撃面の質が違うため）。
 
+## 12. Forgejo：内部のテキストを git で
+
+内部情報のテキスト（手順・議事録・設定・Markdown の文書）は、自前の git サーバー Forgejo に置く。
+公開してよいテキストは GitHub、テキストにできないファイルは SFTP か web（runbook の「置き場所」）。
+
+**HTTPS だけで動かし、SSH は使わない。** Forgejo の git ユーザーは sftpusers ではないので、
+SSH で使うと手順 5 の「LAN の外からは拒否」に引っかかる。HTTPS だけなら開ける口は 443 のまま
+増えず、sshd の設定も変えずに済む。
+
+> 未検証：この手順を書いた環境からは配布元（codeberg.org）に届かず、インストールは試していない。
+> インストール手順と systemd の設定は [Forgejo の公式手順](https://forgejo.org/docs/latest/admin/installation/)
+> に従い、下の設定値と確認リストで仕上げること。
+
+1. DNS：Cloudflare に A レコード `git`（サーバーのグローバル IP）を **DNS only（灰色雲）**で作る
+2. 公式手順で Forgejo を入れる（バイナリは版を固定。データは `/var/lib/forgejo`、DB は SQLite で足りる）
+3. `/etc/forgejo/app.ini` の要点：
+
+```ini
+[server]
+DOMAIN      = git.aiseed.dev
+ROOT_URL    = https://git.aiseed.dev/
+HTTP_ADDR   = 127.0.0.1      ; 外からはリバースプロキシ経由だけ
+HTTP_PORT   = 3000
+DISABLE_SSH = true           ; HTTPS だけで使う
+
+[service]
+DISABLE_REGISTRATION = true  ; 利用者は管理者が作る
+
+[database]
+DB_TYPE = sqlite3
+```
+
+4. リバースプロキシ（Caddy の例。nginx なら手順 8 と同じ形で `client_max_body_size` を広げる）：
+
+```
+git.aiseed.dev {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+5. 利用者は管理者が web の管理画面で作る。git の clone / push は、各自が Forgejo の設定画面で
+   作るアクセストークンをパスワード欄に入れて使う（`https://git.aiseed.dev/組織/リポジトリ.git`）
+6. バックアップ：`forgejo dump` が DB とリポジトリを一つのファイルにまとめる。手順 10 の cron に足し、
+   `/srv/backups` に書き出す
+
 ## 確認リスト
 
 - [ ] `sshd -T -C` で、利用者は SFTP 専用・閉じ込め、管理者は外から拒否になっている（手順 5）
@@ -297,4 +342,7 @@ SFTP 利用者はシェルを持たないので、アカウントを乗っ取ら
 - [ ] `fail2ban-client status sshd` が動いている
 - [ ] バックアップを別ディレクトリに戻して、`getfacl` でグループの権限が残っている
 - [ ] アウトバウンド 25 が塞がっている（`nc -w3 gmail-smtp-in.l.google.com 25` が失敗する）
-- [ ] 再起動後に sshd・web・fix-acl-mask.timer が自動で上がる
+- [ ] `https://git.aiseed.dev/` に外からつながり、管理者以外は登録できない
+- [ ] Forgejo の 3000 番が外から直接見えない（`curl http://公開IP:3000` が届かない）
+- [ ] アクセストークンで clone と push ができる
+- [ ] 再起動後に sshd・web・Forgejo・fix-acl-mask.timer が自動で上がる
