@@ -1,13 +1,15 @@
-# 蔵（aiseed workspace）
+# aiseed workspace — 自前で持つ共有の仕組みと、その運用
 
 Microsoft 365 / Google Workspace の代わりを、自前で持つ。握られず、現場で動かす。
-中小企業やグループの真剣な業務利用が対象。当面の設計目標は 1 台あたり 〜100 人で、
-それを超える需要には台を分けて応える（現場分散）。
 
-**やり方を探すときは [docs/runbook.md](docs/runbook.md)**（タスク → コマンドの一枚）。
-設計は [docs/aiseed-workspace-spec.md](docs/aiseed-workspace-spec.md)（v3.1）を参照。
-権限の正はディレクトリの xattr、グループはファイル、認証は PocketBase（差し替え式）、
-連携の口は FastAPI。権限のためのデータベースは持たない。
+**2026-12 から、共有は web と SFTP で運用している**（自分で書くコードはない）。
+立て方は [docs/debian-server-setup.md](docs/debian-server-setup.md)、
+日々のやり方は **[docs/runbook.md](docs/runbook.md)**（タスク → コマンドの一枚）。
+決めた理由は [docs/aiseed-workspace-spec.md](docs/aiseed-workspace-spec.md) の冒頭にある。
+
+以下は、保管している自前の Workspace 実装「蔵（kura）」の説明。需要が出たら再開できるよう、
+コードとテストはそのまま残してある。権限の正はディレクトリの xattr、グループはファイル、
+認証は PocketBase（差し替え式）、連携の口は FastAPI。
 
 ## 構成
 
@@ -77,4 +79,7 @@ curl -H 'Authorization: Bearer tok1' http://127.0.0.1:8400/api/me
 - [x] 6. カレンダーのバックエンド（イベント＝.ics は既存のファイル API で読み書き、
       購読フィード `/feed/{token}.ics` は共有リンクに畳んだ認可）。予定の UI は 4. と一緒に
 
-バックアップは `scripts/backup.sh`（xattr を落とさない tar、PB データ込み）。
+2026-06 で開発を止め、2026-12 に保管を決めた。半年後の確認では、テスト 56 件はそのまま通り、
+フロントは Flet 1.1.4 でも修正なしで起動し、認証は PocketBase 0.40.6 でも修正なしで通った。
+再開するときの注意：PocketBase は 2026-10 に GitHub を離れて作者のドメインに移った。
+`pyproject.toml` は Flet 以外の依存を固定していない。

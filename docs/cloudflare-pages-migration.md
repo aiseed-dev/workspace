@@ -10,7 +10,7 @@
   **Python スクリプト**（このリポジトリの `scripts/cloudflare_pages_deploy.py`）で行う
 
 目的：サイトをサーバーから切り離し、サーバーを Debian にクリーンインストールして
-蔵（aiseed workspace）/ DocSpace 専用にする。サイトのダウンタイムはゼロにする。
+web と SFTP の共有サーバーにする（debian-server-setup.md）。サイトのダウンタイムはゼロにする。
 
 所要時間の目安：**準備〜切り替えまで 1 サイトあたり 30 分程度**。
 DNS の切り替え自体は数分で済む（ネームサーバーが既に Cloudflare のため）。
